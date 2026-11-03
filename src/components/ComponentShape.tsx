@@ -2,15 +2,15 @@ import type { ComponentType } from '../catalog';
 
 export interface ShapeState {
   closed?: boolean;  // switch
-  needle?: number;   // meters: reading / range
+  needle?: number;   // meters: needle position, 0 to 1
   glow?: number;     // bulb: power / rated power
-  blown?: boolean;   // bulb
+  blown?: boolean;   // bulb, fuse
 }
 
 const ink = '#1f2937';
 const sw = 2.5;
 
-function Meter({ letter, needle }: { letter: string; needle?: number }) {
+function Meter({ letter, needle, centerZero }: { letter: string; needle?: number; centerZero?: boolean }) {
   const f = Math.max(-0.08, Math.min(1.04, needle ?? 0));
   const angle = -50 + f * 100;
   return (
@@ -21,11 +21,12 @@ function Meter({ letter, needle }: { letter: string; needle?: number }) {
       <path d="M 26.6 42.6 A 24 24 0 0 1 63.4 42.6" strokeWidth={1.5} />
       {[0, 0.25, 0.5, 0.75, 1].map((t) => {
         const a = ((-50 + t * 100) * Math.PI) / 180;
+        const inner = centerZero && t === 0.5 ? 13 : 19;
         return (
           <line
             key={t}
             x1={45 + 24 * Math.sin(a)} y1={58 - 24 * Math.cos(a)}
-            x2={45 + 19 * Math.sin(a)} y2={58 - 19 * Math.cos(a)}
+            x2={45 + inner * Math.sin(a)} y2={58 - inner * Math.cos(a)}
             strokeWidth={1.5}
           />
         );
@@ -130,10 +131,71 @@ export function ComponentShape({ type, state = {} }: { type: ComponentType; stat
       );
     }
 
+    case 'fuse': {
+      const blown = !!state.blown;
+      return (
+        <g {...common}>
+          <line x1={0} y1={20} x2={15} y2={20} />
+          <rect x={15} y={9} width={50} height={22} rx={3} fill={blown ? '#d6d3d1' : '#fff'} />
+          {blown ? (
+            <>
+              <line x1={20} y1={20} x2={33} y2={20} strokeWidth={1.5} />
+              <line x1={47} y1={20} x2={60} y2={20} strokeWidth={1.5} />
+            </>
+          ) : (
+            <line x1={20} y1={20} x2={60} y2={20} strokeWidth={1.5} />
+          )}
+          <line x1={65} y1={20} x2={80} y2={20} />
+        </g>
+      );
+    }
+
+    case 'ldr':
+      return (
+        <g {...common}>
+          <circle cx={50} cy={25} r={24} fill="#fff" />
+          <line x1={0} y1={25} x2={30} y2={25} />
+          <rect x={30} y={17} width={40} height={16} fill="#fff" />
+          <line x1={70} y1={25} x2={100} y2={25} />
+          <line x1={4} y1={4} x2={18} y2={18} strokeWidth={1.5} />
+          <polyline points="10,18 18,18 18,10" strokeWidth={1.5} />
+          <line x1={14} y1={2} x2={28} y2={16} strokeWidth={1.5} />
+          <polyline points="20,16 28,16 28,8" strokeWidth={1.5} />
+        </g>
+      );
+
+    case 'thermistor':
+      return (
+        <g {...common}>
+          <line x1={0} y1={20} x2={25} y2={20} />
+          <rect x={25} y={10} width={50} height={20} fill="#fff" />
+          <line x1={75} y1={20} x2={100} y2={20} />
+          <polyline points="18,36 32,36 68,4" />
+        </g>
+      );
+
+    case 'resistancewire':
+      return (
+        <g {...common}>
+          <line x1={0} y1={20} x2={15} y2={20} />
+          <line x1={15} y1={20} x2={125} y2={20} stroke="#b45309" strokeWidth={4} />
+          {Array.from({ length: 11 }, (_, i) => (
+            <line
+              key={i} x1={15 + i * 11} y1={28} x2={15 + i * 11} y2={i % 5 === 0 ? 36 : 32}
+              strokeWidth={1}
+            />
+          ))}
+          <line x1={125} y1={20} x2={140} y2={20} />
+        </g>
+      );
+
     case 'ammeter':
       return <Meter letter="A" needle={state.needle} />;
 
     case 'voltmeter':
       return <Meter letter="V" needle={state.needle} />;
+
+    case 'galvanometer':
+      return <Meter letter="G" needle={state.needle} centerZero />;
   }
 }

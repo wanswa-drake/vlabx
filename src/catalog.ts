@@ -1,12 +1,13 @@
 import type { Quantity } from './units';
 
 export type ComponentType =
-  | 'battery' | 'switch' | 'resistor' | 'rheostat'
-  | 'bulb' | 'ammeter' | 'voltmeter';
+  | 'battery' | 'switch' | 'resistor' | 'rheostat' | 'bulb' | 'fuse'
+  | 'ldr' | 'thermistor' | 'resistancewire'
+  | 'ammeter' | 'voltmeter' | 'galvanometer';
 
 export interface PortDef { id: string; x: number; y: number; label: string; }
 
-// All values are stored in base SI units (Ω, V, A). Sliders are stored as 0 to 1.
+// All values are stored in base units (Ω, V, A, m, lx, °C). Sliders are stored as 0 to 1.
 export interface PropDef {
   key: string;
   label: string;
@@ -78,7 +79,48 @@ export const CATALOG: Record<ComponentType, ComponentDef> = {
       { key: 'ratedCurrent', label: 'Rated current', quantity: 'current', default: 0.3, min: 0.01, max: 10 },
     ],
   },
-    ammeter: {
+  fuse: {
+    type: 'fuse', name: 'Fuse', width: 80, height: 40,
+    ports: [
+      { id: 'a', x: 0, y: 20, label: 'A' },
+      { id: 'b', x: 80, y: 20, label: 'B' },
+    ],
+    props: [
+      { key: 'ratedCurrent', label: 'Rated current', quantity: 'current', default: 1, min: 0.01, max: 20 },
+    ],
+  },
+  ldr: {
+    type: 'ldr', name: 'LDR (light sensor)', width: 100, height: 50,
+    ports: [
+      { id: 'a', x: 0, y: 25, label: 'A' },
+      { id: 'b', x: 100, y: 25, label: 'B' },
+    ],
+    props: [
+      { key: 'light', label: 'Light level', quantity: 'illuminance', default: 100, min: 0.1, max: 100000 },
+    ],
+  },
+  thermistor: {
+    type: 'thermistor', name: 'Thermistor (NTC)', width: 100, height: 40,
+    ports: [
+      { id: 'a', x: 0, y: 20, label: 'A' },
+      { id: 'b', x: 100, y: 20, label: 'B' },
+    ],
+    props: [
+      { key: 'temperature', label: 'Temperature', quantity: 'temperature', default: 25, min: -10, max: 150 },
+    ],
+  },
+  resistancewire: {
+    type: 'resistancewire', name: 'Resistance wire', width: 140, height: 40,
+    ports: [
+      { id: 'a', x: 0, y: 20, label: 'A' },
+      { id: 'b', x: 140, y: 20, label: 'B' },
+    ],
+    props: [
+      { key: 'length', label: 'Length', quantity: 'length', default: 1, min: 0.05, max: 2 },
+      { key: 'diameter', label: 'Diameter', quantity: 'length', default: 0.0003, min: 0.0001, max: 0.002 },
+    ],
+  },
+  ammeter: {
     type: 'ammeter', name: 'Ammeter', width: 90, height: 80,
     ports: [
       { id: 'pos', x: 0, y: 40, label: '+' },
@@ -89,15 +131,28 @@ export const CATALOG: Record<ComponentType, ComponentDef> = {
       { key: 'internalResistance', label: 'Internal resistance', quantity: 'resistance', default: 0.1, min: 0.001, max: 100 },
     ],
   },
-    voltmeter: {
-        type: 'voltmeter', name: 'Voltmeter', width: 90, height: 80,
-        ports: [
-        { id: 'pos', x: 0, y: 40, label: '+' },
-        { id: 'neg', x: 90, y: 40, label: '−' },
-        ],
-        props: [
-        { key: 'range', label: 'Range (full scale)', quantity: 'voltage', default: 5, min: 0.01, max: 1000 },
-        { key: 'internalResistance', label: 'Internal resistance', quantity: 'resistance', default: 10000, min: 100, max: 1e9 },
-        ],
-    },
-}
+  voltmeter: {
+    type: 'voltmeter', name: 'Voltmeter', width: 90, height: 80,
+    ports: [
+      { id: 'pos', x: 0, y: 40, label: '+' },
+      { id: 'neg', x: 90, y: 40, label: '−' },
+    ],
+    props: [
+      { key: 'range', label: 'Range (full scale)', quantity: 'voltage', default: 5, min: 0.01, max: 1000 },
+      { key: 'internalResistance', label: 'Internal resistance', quantity: 'resistance', default: 10000, min: 100, max: 1e9 },
+    ],
+  },
+  galvanometer: {
+    type: 'galvanometer', name: 'Galvanometer', width: 90, height: 80,
+    ports: [
+      { id: 'pos', x: 0, y: 40, label: '+' },
+      { id: 'neg', x: 90, y: 40, label: '−' },
+    ],
+    props: [
+      { key: 'range', label: 'Range (each side of zero)', quantity: 'current', default: 1e-4, min: 1e-6, max: 0.01 },
+      { key: 'internalResistance', label: 'Internal resistance', quantity: 'resistance', default: 50, min: 1, max: 10000 },
+    ],
+  },
+};
+
+export const CATALOG_LIST = Object.values(CATALOG);

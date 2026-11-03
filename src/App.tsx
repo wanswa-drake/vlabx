@@ -3,6 +3,7 @@ import { Palette } from './components/Palette';
 import { Bench } from './components/Bench';
 import { Inspector } from './components/Inspector';
 import { LightLab } from './labs/light/LightLab';
+import { LabBook } from './labbook/LabBook';
 import { TOPICS, type TopicId } from './topics';
 import { useBench } from './store';
 import { solveCircuit } from './solver';
@@ -10,15 +11,16 @@ import './App.css';
 
 export default function App() {
   const [topic, setTopic] = useState<TopicId>('electricity');
+  const [showBook, setShowBook] = useState(false);
 
   const components = useBench((s) => s.components);
   const wires = useBench((s) => s.wires);
   const blowBulb = useBench((s) => s.blowBulb);
   const result = solveCircuit(components, wires);
 
-  // A bulb given far too much voltage blows, and stays blown until replaced
+  // A bulb or fuse given far too much voltage or current fails, and stays failed until replaced
   useEffect(() => {
-    result.blowBulbs.forEach((id) => blowBulb(id));
+    result.blowIds.forEach((id) => blowBulb(id));
   }, [result, blowBulb]);
 
   const current = TOPICS.find((t) => t.id === topic)!;
@@ -33,6 +35,7 @@ export default function App() {
           <button className="tab active">Physics</button>
           <button className="tab" disabled>Chemistry <em>Coming soon</em></button>
           <button className="tab" disabled>Biology <em>Coming soon</em></button>
+          <button className="tab book-btn" onClick={() => setShowBook(true)}>Lab book</button>
         </nav>
       </header>
 
@@ -63,6 +66,8 @@ export default function App() {
           <p>Coming soon. Planned experiments: {current.planned}</p>
         </main>
       )}
+
+      {showBook && <LabBook topic={topic} onClose={() => setShowBook(false)} />}
     </div>
   );
 }

@@ -1,8 +1,10 @@
-export type Quantity = 'resistance' | 'voltage' | 'current' | 'percent' | 'length';
+export type Quantity =
+  | 'resistance' | 'voltage' | 'current' | 'percent'
+  | 'length' | 'illuminance' | 'temperature';
 
 export interface UnitOption {
   symbol: string;
-  factor: number; // how many base units (Ω, V, A, m) one of this unit equals
+  factor: number; // how many base units (Ω, V, A, m, lx, °C) one of this unit equals
 }
 
 export const UNITS: Record<Quantity, UnitOption[]> = {
@@ -27,6 +29,11 @@ export const UNITS: Record<Quantity, UnitOption[]> = {
     { symbol: 'cm', factor: 1e-2 },
     { symbol: 'm', factor: 1 },
   ],
+  illuminance: [
+    { symbol: 'lx', factor: 1 },
+    { symbol: 'klx', factor: 1e3 },
+  ],
+  temperature: [{ symbol: '°C', factor: 1 }],
 };
 
 // Pick the most natural unit for a value, e.g. 4700 Ω -> kΩ, 0.3 A -> mA

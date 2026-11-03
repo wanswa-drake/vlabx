@@ -43,11 +43,12 @@ export function Inspector() {
               {selectedComponent.closed ? 'Open the switch' : 'Close the switch'}
             </button>
           )}
-          {selectedComponent.type === 'bulb' && selectedComponent.blown && (
-            <button className="btn" onClick={() => repairBulb(selectedComponent.id)}>
-              Replace bulb
-            </button>
-          )}
+          {(selectedComponent.type === 'bulb' || selectedComponent.type === 'fuse') &&
+            selectedComponent.blown && (
+              <button className="btn" onClick={() => repairBulb(selectedComponent.id)}>
+                Replace {selectedComponent.type}
+              </button>
+            )}
           <button className="btn danger" onClick={removeSelected}>Delete</button>
         </>
       )}

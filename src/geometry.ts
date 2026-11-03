@@ -55,10 +55,18 @@ export function componentLabel(c: PlacedComponent, res?: ComponentResult): strin
       return c.blown
         ? 'BLOWN'
         : `${formatValue(c.values.ratedVoltage, 'voltage')}, ${formatValue(c.values.ratedCurrent, 'current')}`;
+    case 'fuse':
+      return c.blown ? 'BLOWN' : formatValue(c.values.ratedCurrent, 'current');
+    case 'ldr': return formatValue(c.values.light, 'illuminance');
+    case 'thermistor': return formatValue(c.values.temperature, 'temperature');
+    case 'resistancewire':
+      return `${formatValue(c.values.length, 'length')}, ${formatValue(c.values.diameter, 'length')}`;
     case 'ammeter':
       return res ? formatReading(res.reading, c.values.range, 'current') : '';
     case 'voltmeter':
       return res ? formatReading(res.reading, c.values.range, 'voltage') : '';
+    case 'galvanometer':
+      return res ? formatReading(res.reading, c.values.range, 'current') : '';
     default: return '';
   }
 }

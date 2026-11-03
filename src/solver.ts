@@ -7,18 +7,46 @@ export interface ComponentResult {
   current: number;  // amps through it (first terminal to second)
   power: number;    // watts
   reading: number;  // meters: signed reading
-  fraction: number; // meters: reading / range (needle position, 0 to 1)
+  fraction: number; // meters: needle position, 0 to 1
   glow: number;     // bulbs: power / rated power
 }
 
 export interface CircuitResult {
   byId: Record<string, ComponentResult>;
   warnings: string[];
-  blowBulbs: string[];
+  blowIds: string[]; // bulbs and fuses that fail in this solution
 }
 
-const R_MIN = 0.001;     // smallest resistance we allow (ohms)
-const BLOW_RATIO = 1.5;  // a bulb blows above 1.5 x its rated voltage
+const R_MIN = 0.001;         // smallest resistance we allow (ohms)
+const BLOW_RATIO = 1.5;      // a bulb blows above 1.5 x its rated voltage
+const FUSE_RATIO = 1.5;      // a fuse blows above 1.5 x its rated current
+const FUSE_R = 0.05;         // resistance of a healthy fuse (ohms)
+const RHO_CONSTANTAN = 4.9e-7; // resistivity of resistance wire (ohm metres)
+
+// Light-dependent resistor: about 10 kΩ at 10 lux, falling as light increases
+export const ldrResistance = (lux: number) =>
+  10000 * Math.pow(10 / Math.max(lux, 0.1), 0.8);
+
+// NTC thermistor: 10 kΩ at 25 °C, B = 3950 K
+export const thermistorResistance = (celsius: number) =>
+  10000 * Math.exp(3950 * (1 / (celsius + 273.15) - 1 / 298.15));
+
+// Resistance wire: R = ρ L / A
+export const wireResistance = (length: number, diameter: number) =>
+  (RHO_CONSTANTAN * length) / (Math.PI * (diameter / 2) ** 2);
+
+// Parts that behave as a plain resistance between their two terminals
+function twoTerminalResistance(c: PlacedComponent): number | null {
+  const v = c.values;
+  switch (c.type) {
+    case 'resistor': return Math.max(v.resistance, R_MIN);
+    case 'ldr': return Math.max(ldrResistance(v.light), R_MIN);
+    case 'thermistor': return Math.max(thermistorResistance(v.temperature), R_MIN);
+    case 'resistancewire': return Math.max(wireResistance(v.length, v.diameter), R_MIN);
+    case 'fuse': return c.blown ? null : FUSE_R;
+    default: return null;
+  }
+}
 
 interface Branch { a: number; b: number; g: number; j: number; }
 // current leaving node a through the branch = g * (Va - Vb) + j
@@ -139,15 +167,17 @@ function compute(components: PlacedComponent[], wires: Wire[]): CircuitResult {
     const out: Branch[] = [];
     for (const c of components) {
       const v = c.values;
+      const rTwo = twoTerminalResistance(c);
+      if (rTwo !== null) {
+        out.push({ a: nodeOf(c, 'a'), b: nodeOf(c, 'b'), g: 1 / rTwo, j: 0 });
+        continue;
+      }
       switch (c.type) {
         case 'battery': {
           const g = 1 / Math.max(v.internalResistance, R_MIN);
           out.push({ a: nodeOf(c, 'pos'), b: nodeOf(c, 'neg'), g, j: -v.voltage * g });
           break;
         }
-        case 'resistor':
-          out.push({ a: nodeOf(c, 'a'), b: nodeOf(c, 'b'), g: 1 / Math.max(v.resistance, R_MIN), j: 0 });
-          break;
         case 'rheostat': {
           const r1 = Math.max(v.position * v.maxResistance, R_MIN);
           const r2 = Math.max((1 - v.position) * v.maxResistance, R_MIN);
@@ -162,12 +192,13 @@ function compute(components: PlacedComponent[], wires: Wire[]): CircuitResult {
           break;
         case 'ammeter':
         case 'voltmeter':
+        case 'galvanometer':
           out.push({
             a: nodeOf(c, 'pos'), b: nodeOf(c, 'neg'),
             g: 1 / Math.max(v.internalResistance, R_MIN), j: 0,
           });
           break;
-        case 'switch':
+        default:
           break;
       }
     }
@@ -196,7 +227,7 @@ function compute(components: PlacedComponent[], wires: Wire[]): CircuitResult {
 
   // 3. Work out what each component is doing
   const byId: Record<string, ComponentResult> = {};
-  const blowBulbs: string[] = [];
+  const blowIds: string[] = [];
   const warnings: string[] = [];
 
   for (const c of components) {
@@ -217,10 +248,22 @@ function compute(components: PlacedComponent[], wires: Wire[]): CircuitResult {
         }
         break;
       }
-      case 'resistor': {
+      case 'resistor':
+      case 'ldr':
+      case 'thermistor':
+      case 'resistancewire':
+      case 'fuse': {
+        if (c.type === 'fuse' && c.blown) {
+          warnings.push('A fuse has blown (too much current). Select it and press "Replace fuse".');
+          break;
+        }
+        const rr = twoTerminalResistance(c) ?? R_MIN;
         r.voltage = volt(V, nodeOf(c, 'a')) - volt(V, nodeOf(c, 'b'));
-        r.current = r.voltage / Math.max(v.resistance, R_MIN);
+        r.current = r.voltage / rr;
         r.power = r.voltage * r.current;
+        if (c.type === 'fuse' && Math.abs(r.current) > v.ratedCurrent * FUSE_RATIO) {
+          blowIds.push(c.id);
+        }
         break;
       }
       case 'rheostat': {
@@ -239,7 +282,7 @@ function compute(components: PlacedComponent[], wires: Wire[]): CircuitResult {
         r.current = r.voltage / bulbR.get(c.id)!;
         r.power = r.voltage * r.current;
         r.glow = r.power / (v.ratedVoltage * v.ratedCurrent);
-        if (Math.abs(r.voltage) / v.ratedVoltage > BLOW_RATIO) blowBulbs.push(c.id);
+        if (Math.abs(r.voltage) / v.ratedVoltage > BLOW_RATIO) blowIds.push(c.id);
         break;
       }
       case 'ammeter':
@@ -259,13 +302,26 @@ function compute(components: PlacedComponent[], wires: Wire[]): CircuitResult {
         }
         break;
       }
+      case 'galvanometer': {
+        const g = 1 / Math.max(v.internalResistance, R_MIN);
+        r.voltage = volt(V, nodeOf(c, 'pos')) - volt(V, nodeOf(c, 'neg'));
+        r.current = g * r.voltage;
+        r.reading = r.current;
+        r.fraction = 0.5 + r.reading / (2 * v.range); // centre-zero: 0.5 is the middle
+        if (Math.abs(r.reading) > v.range * 1.02) {
+          warnings.push(
+            `The galvanometer is overloaded: the current is beyond its range of ${formatValue(v.range, 'current')}. Add a protective resistor.`
+          );
+        }
+        break;
+      }
       case 'switch':
         break;
     }
     byId[c.id] = r;
   }
 
-  return { byId, warnings: [...new Set(warnings)], blowBulbs };
+  return { byId, warnings: [...new Set(warnings)], blowIds };
 }
 
 // The same inputs always give the same answer, so remember the last one
