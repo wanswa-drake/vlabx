@@ -1,4 +1,4 @@
-import type { TopicId } from '../topics';
+import type { TopicId } from '../app/topics';
 
 export interface QuantityRule {
   key: string;
@@ -27,34 +27,86 @@ export interface Task {
   derived: DerivedRule[];
 }
 
+const CURRENT: QuantityRule = {
+  key: 'I',
+  label: 'current',
+  names: ['i', 'current'],
+  units: ['a', 'amp', 'amps', 'ampere', 'amperes', 'ma'],
+  maxDecimals: { a: 3, amp: 3, amps: 3, ampere: 3, amperes: 3, ma: 1 },
+};
+
+const VOLTAGE: QuantityRule = {
+  key: 'V',
+  label: 'potential difference (voltage)',
+  names: ['v', 'voltage', 'pd', 'potentialdifference'],
+  units: ['v', 'volt', 'volts', 'mv'],
+  maxDecimals: { v: 3, volt: 3, volts: 3, mv: 0 },
+};
+
 const OHM: Task = {
   id: 'ohm',
   topic: 'electricity',
-  title: 'Resistance of a resistor',
+  title: 'Resistance of a resistor (free practice)',
   aim:
     'Investigate how the current through a resistor depends on the potential difference across it, ' +
     'and use your results to find the resistance of the resistor.',
-  quantities: [
-    {
-      key: 'V',
-      label: 'potential difference (voltage)',
-      names: ['v', 'voltage', 'pd', 'potentialdifference'],
-      units: ['v', 'volt', 'volts', 'mv'],
-      maxDecimals: { v: 2, volt: 2, volts: 2, mv: 0 },
-    },
-    {
-      key: 'I',
-      label: 'current',
-      names: ['i', 'current'],
-      units: ['a', 'amp', 'amps', 'ampere', 'amperes', 'ma'],
-      maxDecimals: { a: 3, amp: 3, amps: 3, ampere: 3, amperes: 3, ma: 1 },
-    },
-  ],
+  quantities: [VOLTAGE, CURRENT],
   independent: 'V',
   minReadings: 5,
   minRatio: 2,
   derived: [
     { label: 'resistance', names: ['r', 'resistance'], needs: ['V', 'I'], compute: (v) => v.V / v.I },
+  ],
+};
+
+// The guide's worked scientific investigation 3
+const BULB: Task = {
+  id: 'bulb',
+  topic: 'electricity',
+  title: 'Resistance of a bulb filament',
+  aim: 'Determine the resistance of the filament of a torch bulb.',
+  quantities: [
+    {
+      key: 'x',
+      label: 'length x of the wire',
+      names: ['x', 'length', 'lengthx', 'lengthofwire'],
+      units: ['m', 'cm', 'mm'],
+      maxDecimals: { m: 3, cm: 1, mm: 0 },
+    },
+    CURRENT,
+    VOLTAGE,
+  ],
+  independent: 'x',
+  minReadings: 5,
+  minRatio: 2,
+  derived: [
+    { label: '1/I', names: ['1/i', '1÷i', 'i⁻¹', 'i^-1'], needs: ['I'], compute: (v) => 1 / v.I },
+    { label: '1/V', names: ['1/v', '1÷v', 'v⁻¹', 'v^-1'], needs: ['V'], compute: (v) => 1 / v.V },
+  ],
+};
+
+// The guide's trial scenario 3
+const RESISTIVITY: Task = {
+  id: 'resistivity',
+  topic: 'electricity',
+  title: 'Resistivity of a wire',
+  aim: 'Determine the resistivity of the specimen wire provided.',
+  quantities: [
+    {
+      key: 'l',
+      label: 'length l of the wire',
+      names: ['l', 'length', 'lengthofwire', 'lengthofthewire'],
+      units: ['m', 'cm', 'mm'],
+      maxDecimals: { m: 3, cm: 1, mm: 0 },
+    },
+    VOLTAGE,
+    CURRENT,
+  ],
+  independent: 'l',
+  minReadings: 5,
+  minRatio: 2,
+  derived: [
+    { label: 'V/I', names: ['v/i', 'resistance', 'r'], needs: ['V', 'I'], compute: (v) => v.V / v.I },
   ],
 };
 
@@ -108,7 +160,7 @@ const FREE: Task = {
   derived: [],
 };
 
-export const TASKS: Task[] = [OHM, LENS, FREE];
+export const TASKS: Task[] = [OHM, BULB, RESISTIVITY, LENS, FREE];
 
 export const taskForTopic = (topic: TopicId): Task =>
   TASKS.find((t) => t.topic === topic) ?? FREE;

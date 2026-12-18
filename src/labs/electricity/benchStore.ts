@@ -9,18 +9,28 @@ export interface PlacedComponent {
   y: number;
   values: Record<string, number>; // property values in SI units
   closed: boolean;                // used by switches
-  blown: boolean;                 // used by bulbs
+  blown: boolean;                 // used by bulbs and fuses
+  hidden?: string[];              // property keys the student cannot see (an unknown to find)
+  fixed?: string[];               // property keys shown but not changeable
+  tag?: string;                   // which line of the apparatus list this came from
 }
 
 export interface PortRef { componentId: string; portId: string; }
 
 export interface Wire { id: string; from: PortRef; to: PortRef; color: string; }
 
+export interface AddInit {
+  values?: Record<string, number>;
+  hidden?: string[];
+  fixed?: string[];
+  tag?: string;
+}
+
 interface BenchState {
   components: PlacedComponent[];
   wires: Wire[];
   selectedId: string | null;
-  addComponent: (type: ComponentType, x: number, y: number) => void;
+  addComponent: (type: ComponentType, x: number, y: number, init?: AddInit) => void;
   moveComponent: (id: string, x: number, y: number) => void;
   setValue: (id: string, key: string, value: number) => void;
   toggleSwitch: (id: string) => void;
@@ -51,12 +61,17 @@ export const useBench = create<BenchState>((set) => ({
   wires: [],
   selectedId: null,
 
-  addComponent: (type, x, y) => {
+  addComponent: (type, x, y, init) => {
     const id = crypto.randomUUID();
     set((s) => ({
       components: [
         ...s.components,
-        { id, type, x, y, values: defaultValues(type), closed: false, blown: false },
+        {
+          id, type, x, y,
+          values: { ...defaultValues(type), ...init?.values },
+          closed: false, blown: false,
+          hidden: init?.hidden, fixed: init?.fixed, tag: init?.tag,
+        },
       ],
       selectedId: id,
     }));

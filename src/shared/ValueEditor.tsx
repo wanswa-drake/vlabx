@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { UNITS, bestUnitIndex, formatValue, type Quantity } from '../units';
+import { UNITS, bestUnitIndex, formatValue, type Quantity } from './units';
 
 interface Props {
   label: string;

@@ -1,7 +1,7 @@
 import { solveCircuit } from '../solver';
 import { useEffect, useRef, useState } from 'react';
 import { CATALOG, type ComponentType } from '../catalog';
-import { useBench, type PortRef } from '../store';
+import { useBench, type PortRef } from '../benchStore';
 import { ComponentShape } from './ComponentShape';
 import { BENCH_W, BENCH_H, GRID, clamp, snap } from '../bench-utils';
 import { componentLabel, findPortAt, portPosition, wirePath, type Point } from '../geometry';
@@ -94,11 +94,12 @@ export function Bench() {
         const def = CATALOG[c.type];
         const selected = c.id === selectedId;
         const res = result.byId[c.id];
-        const shapeState = {
+           const shapeState = {
           closed: c.closed,
           blown: c.blown,
           glow: res?.glow,
           needle: res?.fraction,
+          slide: c.type === 'slidewire' ? c.values.position / c.values.length : undefined,
         };
         return (
           <g

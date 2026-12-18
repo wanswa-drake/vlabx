@@ -1,9 +1,10 @@
 import { CATALOG } from '../catalog';
-import { useBench } from '../store';
+import { useBench } from '../benchStore';
 import { WIRE_COLORS } from '../bench-utils';
 import { describePort } from '../geometry';
 import { solveCircuit } from '../solver';
-import { ValueEditor } from './ValueEditor';
+import { ValueEditor } from '../../../shared/ValueEditor';
+import { formatValue } from '../../../shared/units';
 
 export function Inspector() {
   const components = useBench((s) => s.components);
@@ -27,17 +28,38 @@ export function Inspector() {
       {selectedComponent && (
         <>
           <p><strong>{CATALOG[selectedComponent.type].name}</strong></p>
-          {CATALOG[selectedComponent.type].props.map((p) => (
-            <ValueEditor
-              key={selectedComponent.id + p.key}
-              label={p.label}
-              quantity={p.quantity}
-              value={selectedComponent.values[p.key]}
-              min={p.min}
-              max={p.max}
-              onChange={(v) => setValue(selectedComponent.id, p.key, v)}
-            />
-          ))}
+          {CATALOG[selectedComponent.type].props.map((p) => {
+            const key = selectedComponent.id + p.key;
+            if (selectedComponent.hidden?.includes(p.key)) {
+              return (
+                <div className="field" key={key}>
+                  <label>{p.label}</label>
+                  <p className="hint">Unknown. Find it by experiment.</p>
+                </div>
+              );
+            }
+            if (selectedComponent.fixed?.includes(p.key)) {
+              return (
+                <div className="field" key={key}>
+                  <label>{p.label}</label>
+                  <p className="fixed-value">
+                    {formatValue(selectedComponent.values[p.key], p.quantity)} <span>(fixed)</span>
+                  </p>
+                </div>
+              );
+            }
+            return (
+              <ValueEditor
+                key={key}
+                label={p.label}
+                quantity={p.quantity}
+                value={selectedComponent.values[p.key]}
+                min={p.min}
+                max={p.max}
+                onChange={(v) => setValue(selectedComponent.id, p.key, v)}
+              />
+            );
+          })}
           {selectedComponent.type === 'switch' && (
             <button className="btn" onClick={() => toggleSwitch(selectedComponent.id)}>
               {selectedComponent.closed ? 'Open the switch' : 'Close the switch'}

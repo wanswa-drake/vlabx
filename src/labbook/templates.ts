@@ -1,4 +1,4 @@
-import type { TopicId } from '../topics';
+import type { TopicId } from '../app/topics';
 
 export interface TemplateColumn {
   name: string;

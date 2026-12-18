@@ -60,3 +60,16 @@ export function toCsv(columns: Column[], rows: Row[]): string {
   });
   return [header, ...lines].join('\n');
 }
+// ---- Headings written the way they appear in a results table: quantity (unit) ----
+
+export function parseHeading(text: string): { name: string; unit: string } {
+  const t = text.trim();
+  const bracket = /^(.*?)\s*[([]\s*([^()[\]]+?)\s*[)\]]\s*$/.exec(t);
+  if (bracket && bracket[1].trim() !== '') return { name: bracket[1].trim(), unit: bracket[2].trim() };
+  const comma = /^(.*?)\s*,\s*([^,]+)$/.exec(t);
+  if (comma && comma[1].trim() !== '') return { name: comma[1].trim(), unit: comma[2].trim() };
+  return { name: t, unit: '' };
+}
+
+export const headingOf = (c: Pick<Column, 'name' | 'unit' | 'heading'>) =>
+  c.heading ?? (c.unit ? `${c.name} (${c.unit})` : c.name);

@@ -1,6 +1,6 @@
 import { CATALOG } from './catalog';
-import { formatValue } from './units';
-import type { PlacedComponent, Wire } from './store';
+import { formatValue } from '../../shared/units';
+import type { PlacedComponent, Wire } from './benchStore';
 
 export interface ComponentResult {
   voltage: number;  // volts across the component (first terminal minus second)
@@ -32,8 +32,8 @@ export const thermistorResistance = (celsius: number) =>
   10000 * Math.exp(3950 * (1 / (celsius + 273.15) - 1 / 298.15));
 
 // Resistance wire: R = ρ L / A
-export const wireResistance = (length: number, diameter: number) =>
-  (RHO_CONSTANTAN * length) / (Math.PI * (diameter / 2) ** 2);
+export const wireResistance = (length: number, diameter: number, rho: number = RHO_CONSTANTAN) =>
+  (rho * length) / (Math.PI * (diameter / 2) ** 2);
 
 // Parts that behave as a plain resistance between their two terminals
 function twoTerminalResistance(c: PlacedComponent): number | null {
@@ -46,6 +46,14 @@ function twoTerminalResistance(c: PlacedComponent): number | null {
     case 'fuse': return c.blown ? null : FUSE_R;
     default: return null;
   }
+}
+
+// The two parts of a wire on a metre rule, either side of the sliding contact
+function slideWireParts(v: Record<string, number>) {
+  const x = Math.min(Math.max(v.position, 0), v.length);
+  const r1 = Math.max(wireResistance(x, v.diameter, v.resistivity), R_MIN);
+  const r2 = Math.max(wireResistance(v.length - x, v.diameter, v.resistivity), R_MIN);
+  return { r1, r2 };
 }
 
 interface Branch { a: number; b: number; g: number; j: number; }
@@ -185,6 +193,12 @@ function compute(components: PlacedComponent[], wires: Wire[]): CircuitResult {
           out.push({ a: nodeOf(c, 'slider'), b: nodeOf(c, 'b'), g: 1 / r2, j: 0 });
           break;
         }
+        case 'slidewire': {
+          const { r1, r2 } = slideWireParts(v);
+          out.push({ a: nodeOf(c, 'a'), b: nodeOf(c, 'j'), g: 1 / r1, j: 0 });
+          out.push({ a: nodeOf(c, 'j'), b: nodeOf(c, 'b'), g: 1 / r2, j: 0 });
+          break;
+        }
         case 'bulb':
           if (!c.blown) {
             out.push({ a: nodeOf(c, 'a'), b: nodeOf(c, 'b'), g: 1 / bulbR.get(c.id)!, j: 0 });
@@ -271,6 +285,12 @@ function compute(components: PlacedComponent[], wires: Wire[]): CircuitResult {
         r.current =
           (volt(V, nodeOf(c, 'a')) - volt(V, nodeOf(c, 'slider'))) /
           Math.max(v.position * v.maxResistance, R_MIN);
+        break;
+      }
+      case 'slidewire': {
+        const { r1 } = slideWireParts(v);
+        r.voltage = volt(V, nodeOf(c, 'a')) - volt(V, nodeOf(c, 'j'));
+        r.current = r.voltage / r1;
         break;
       }
       case 'bulb': {

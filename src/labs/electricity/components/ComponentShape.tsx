@@ -5,6 +5,7 @@ export interface ShapeState {
   needle?: number;   // meters: needle position, 0 to 1
   glow?: number;     // bulb: power / rated power
   blown?: boolean;   // bulb, fuse
+  slide?: number;    // wire on a metre rule: where the sliding contact is, 0 to 1
 }
 
 const ink = '#1f2937';
@@ -188,6 +189,28 @@ export function ComponentShape({ type, state = {} }: { type: ComponentType; stat
           <line x1={125} y1={20} x2={140} y2={20} />
         </g>
       );
+
+    case 'slidewire': {
+      const s = Math.max(0, Math.min(1, state.slide ?? 0.5));
+      const jx = 10 + s * 180;
+      return (
+        <g {...common}>
+          {/* the metre rule */}
+          <rect x={0} y={40} width={200} height={26} fill="#fef3c7" stroke="#a16207" strokeWidth={1.5} />
+          {Array.from({ length: 21 }, (_, i) => (
+            <line
+              key={i} x1={10 + i * 9} y1={66} x2={10 + i * 9} y2={i % 5 === 0 ? 56 : 61}
+              stroke="#78350f" strokeWidth={1}
+            />
+          ))}
+          {/* the wire along the rule */}
+          <line x1={0} y1={48} x2={200} y2={48} stroke="#b45309" strokeWidth={3} />
+          {/* the sliding contact and its lead */}
+          <line x1={100} y1={0} x2={jx} y2={40} stroke="#2563eb" strokeWidth={2} />
+          <polygon points={`${jx},48 ${jx - 5},38 ${jx + 5},38`} fill="#2563eb" stroke="none" />
+        </g>
+      );
+    }
 
     case 'ammeter':
       return <Meter letter="A" needle={state.needle} />;

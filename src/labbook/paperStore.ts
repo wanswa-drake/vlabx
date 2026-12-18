@@ -12,7 +12,12 @@ export interface PaperData {
   yTitle: string;
   xAxis: XAxis | null;
   yAxis: YAxis | null;
-  marks: ScaleMark[]; // the numbers the student wrote on the axes
+  xLow: string;       // lowest and highest readings for each axis, typed by the student
+  xHigh: string;
+  yLow: string;
+  yHigh: string;
+  fromZero: boolean;  // start the axes at zero
+  marks: ScaleMark[]; // the numbers written on the axes
   points: Pt[];
   line: Line | null;
   tri: Triangle | null;
@@ -20,13 +25,14 @@ export interface PaperData {
   answerUnit: string;
   intercept: string;
   tool: Tool;
-  checked: boolean; // is the marking showing?
+  checked: boolean;   // is the marking showing?
 }
 
 const empty: PaperData = {
   xColId: '', yColId: '', graphTitle: '', xTitle: '', yTitle: '',
-  xAxis: null, yAxis: null, marks: [],
-  points: [], line: null, tri: null,
+  xAxis: null, yAxis: null,
+  xLow: '', xHigh: '', yLow: '', yHigh: '', fromZero: true,
+  marks: [], points: [], line: null, tri: null,
   answer: '', answerUnit: '', intercept: '',
   tool: 'xaxis', checked: false,
 };
@@ -44,7 +50,7 @@ export const usePaper = create<PaperState>()(
       patch: (d) => set({ ...d, checked: d.checked ?? false }),
       reset: () => set({ ...empty }),
     }),
-    // version 2: the layout changed, so older saved graph paper is dropped
-    { name: 'vlabx-paper', version: 2 }
+    // version 3: the scale is now worked out from the highest and lowest readings
+    { name: 'vlabx-paper', version: 3 }
   )
 );

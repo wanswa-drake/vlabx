@@ -250,3 +250,132 @@ h2 {
 .book-table td input.bad { border-color: #dc2626; background: #fef2f2; }
 .btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
 .btn.primary:hover:not(:disabled) { background: #1d4ed8; }
+.item-btn { background: #22c55e; border-color: #22c55e; color: #052e16; font-weight: 600; }
+
+.sheet-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 40; }
+.sheet {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(760px, 100%);
+  background: #fff; z-index: 50; display: flex; flex-direction: column;
+  box-shadow: -8px 0 24px rgba(15, 23, 42, 0.25);
+}
+.sheet-body { flex: 1; overflow: auto; padding: 16px 20px; }
+.item-card {
+  border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 16px;
+  margin-bottom: 12px; background: #f8fafc;
+}
+.item-card h3 { margin: 0 0 6px; font-size: 15px; color: #0f172a; }
+.item-card p { margin: 0 0 8px; font-size: 14px; color: #334155; }
+.store-row { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 5px 0; }
+.paper-box textarea {
+  width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1;
+  border-radius: 6px; font-size: 14px; font-family: inherit;
+}
+
+.item-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 6px 20px; background: #ecfdf5; border-bottom: 1px solid #a7f3d0;
+  font-size: 14px; color: #064e3b; flex-shrink: 0;
+}
+.item-banner .spacer { flex: 1; }
+.timer { font-variant-numeric: tabular-nums; font-weight: 600; }
+.timer.low { color: #b91c1c; }
+.level-chip {
+  align-self: center; font-size: 12px; font-weight: 700; letter-spacing: 0.05em;
+  background: #fde68a; color: #78350f; padding: 4px 10px; border-radius: 999px;
+}
+
+/* The practical session */
+.session { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.session-body { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+.session-body > .workspace, .session-body > .session-split { flex: 1; min-height: 0; }
+
+.stepper {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 8px 20px; background: #ecfdf5; border-bottom: 1px solid #a7f3d0; flex-shrink: 0;
+}
+.stepper .spacer { flex: 1; }
+.step {
+  display: flex; align-items: center; gap: 8px; padding: 6px 12px; cursor: pointer;
+  border: 1px solid #a7f3d0; border-radius: 999px; background: #fff; font-size: 14px; color: #065f46;
+}
+.step.active { background: #059669; border-color: #059669; color: #fff; }
+.step-num {
+  width: 22px; height: 22px; border-radius: 50%; background: #d1fae5; color: #065f46;
+  font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+}
+.step.active .step-num { background: #fff; color: #059669; }
+.step.done:not(.active) .step-num { background: #059669; color: #fff; }
+
+.step-page { flex: 1; overflow: auto; padding: 16px 20px; max-width: 900px; width: 100%; margin: 0 auto; }
+.session-foot {
+  display: flex; justify-content: space-between; padding: 8px 20px;
+  border-top: 1px solid #e2e8f0; background: #f8fafc; flex-shrink: 0;
+}
+
+.session-split { display: grid; grid-template-columns: 1fr 230px 460px; }
+.session-split.graph { grid-template-columns: 1fr 320px; }
+.panel-scroll { overflow: auto; padding: 12px 16px; border-left: 1px solid #e2e8f0; background: #fff; min-height: 0; }
+.panel-scroll.wide { border-left: none; }
+
+.task-reminder {
+  background: #f0fdf4; border-bottom: 1px solid #bbf7d0; padding: 6px 20px;
+  font-size: 14px; color: #14532d; flex-shrink: 0;
+}
+.task-reminder summary { cursor: pointer; font-weight: 600; }
+.task-reminder p { margin: 6px 0 0; }
+
+.apparatus-list { margin: 0; padding-left: 20px; font-size: 14px; color: #334155; }
+.apparatus-list li { margin-bottom: 4px; }
+.fixed-value { margin: 0 0 8px; font-size: 14px; color: #0f172a; }
+.fixed-value span { font-size: 12px; color: #64748b; }
+.check-list { list-style: none; margin: 0 0 10px; padding: 0; font-size: 14px; }
+.check-list li { padding: 4px 0; }
+.check-list li.ok { color: #166534; }
+.check-list li.bad { color: #b91c1c; }
+.summary-table { width: 100%; border-collapse: collapse; font-size: 15px; margin-bottom: 4px; }
+.summary-table td { padding: 6px 0; border-top: 1px solid #f1f5f9; }
+.summary-table td:last-child { text-align: right; }
+.readings-mini h3 { margin: 0 0 8px; font-size: 14px; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; }
+.book-table.compact th, .book-table.compact td { padding: 4px 8px; font-size: 13px; min-width: 0; }
+.marks details > summary { cursor: pointer; }
+
+@media (max-width: 1100px) {
+  .session-body { overflow: auto; }
+  .session-split, .session-split.graph { grid-template-columns: 1fr; }
+  .session-split .bench-wrap { min-height: 360px; }
+  .panel-scroll { border-left: none; border-top: 1px solid #e2e8f0; }
+}
+.setup-diagram {
+  width: 100%; max-width: 560px; height: auto; background: #fff;
+  border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 10px;
+}
+/* The real table of results */
+.real-table-wrap { overflow-x: auto; margin-bottom: 12px; text-align: center; }
+.real-table { border-collapse: collapse; margin: 0 auto 8px; min-width: 60%; background: #fff; }
+.real-table caption { caption-side: top; font-weight: 700; padding: 6px; color: #0f172a; }
+.real-table th, .real-table td { border: 1.5px solid #1f2937; padding: 0; position: relative; min-width: 96px; }
+.real-table th { background: #f8fafc; }
+.real-table input {
+  width: 100%; border: none; background: transparent; text-align: center;
+  padding: 10px 6px; font-size: 15px; font-family: inherit; outline: none; margin: 0;
+}
+.real-table th input { font-weight: 700; }
+.real-table input:focus { background: #eff6ff; }
+.real-table input.bad { background: #fef2f2; color: #b91c1c; }
+.real-table .th-formula { font-size: 12px; font-weight: 400; border-top: 1px dashed #cbd5e1; }
+.real-table .th-letter { font-size: 11px; color: #64748b; padding-top: 4px; }
+.real-table .th-x {
+  position: absolute; top: 0; right: 2px; border: none; background: none;
+  color: #94a3b8; cursor: pointer; font-size: 14px; padding: 0 3px;
+}
+.real-table .th-x:hover { color: #b91c1c; }
+.real-table .edge { border: none; background: none; min-width: 36px; width: 36px; }
+.real-table .calc { background: #f1f5f9; padding: 10px 6px; }
+.add-row-btn { margin: 4px 0 8px; }
+
+/* The scale method */
+.method-line { font-size: 14px; color: #1e293b; margin: 8px 0; }
+
+/* The report */
+.radio { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 8px; }
+.paper-box > textarea { margin-bottom: 8px; }

@@ -4,8 +4,8 @@ import { usePaper, type Tool } from './paperStore';
 import type { Column } from './labbookStore';
 import type { CellValue } from './table';
 import {
-  H_SMALL, W_SMALL, deriveScale, lineV, mark, readTriangle,
-  type Line, type Pt,
+  H_SMALL, W_SMALL, bestScale, deriveScale, lineV, mark, readTriangle, scaleMarks,
+  type AxisPlan, type Line, type Pt,
 } from './paper';
 
 const SM = 6; // pixels per small square
@@ -22,20 +22,21 @@ const px = (u: number) => ML + u * SM;
 const py = (v: number) => MT + (H_SMALL - v) * SM;
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const fmt = (v: number) => String(Number(v.toPrecision(6)));
+const num = (t: string) => (t.trim() === '' ? NaN : Number(t.trim().replace(',', '.')));
 
 const TOOLS: { id: Tool; label: string }[] = [
   { id: 'xaxis', label: '1. Draw x axis' },
   { id: 'yaxis', label: '2. Draw y axis' },
-  { id: 'scale', label: '3. Mark the scale' },
+  { id: 'scale', label: '3. Edit scale numbers' },
   { id: 'plot', label: '4. Plot points' },
   { id: 'line', label: '5. Draw line' },
   { id: 'triangle', label: '6. Gradient triangle' },
 ];
 
 const HELP: Record<Tool, string> = {
-  xaxis: 'Click where the x axis starts, then where it ends. Draw it along a thick grid line.',
-  yaxis: 'Click where the y axis starts, then where it ends. Draw it along a thick grid line.',
-  scale: 'Click on an axis at a thick grid line, then type the number for that mark.',
+  xaxis: 'Click where the x axis starts, then where it ends. It snaps to the thick grid lines.',
+  yaxis: 'Click where the y axis starts, then where it ends. It snaps to the thick grid lines.',
+  scale: 'Click a number on an axis to change it, or click an axis at a thick grid line to add a number.',
   plot: 'Click on the paper to plot a point. It snaps to the nearest small square.',
   line: 'Click where your line starts, then where it ends. Then drag the blue ends to adjust it.',
   triangle: 'Click two places far apart along your line.',
@@ -72,10 +73,16 @@ export function GraphPaper({ columns, table }: Props) {
     if (x !== null && x !== undefined && y !== null && y !== undefined) data.push({ x, y });
   }
 
-  // The scale comes from the numbers the student wrote on the axes
+  // The scale comes from the numbers written on the axes
   const scale = deriveScale(s.marks);
   const line = s.line;
   const reading = scale && line && s.tri ? readTriangle(scale, line, s.tri) : null;
+
+  // The scale method: the lowest and highest readings and the squares on the axes the student drew
+  const xSquares = s.xAxis ? Math.floor((s.xAxis.u2 - s.xAxis.u1) / 10 + 1e-9) : 0;
+  const ySquares = s.yAxis ? Math.floor((s.yAxis.v2 - s.yAxis.v1) / 10 + 1e-9) : 0;
+  const planX = xSquares > 0 ? bestScale(num(s.xLow), num(s.xHigh), xSquares, s.fromZero) : null;
+  const planY = ySquares > 0 ? bestScale(num(s.yLow), num(s.yHigh), ySquares, s.fromZero) : null;
 
   const triGeom = (() => {
     if (!line || !s.tri) return null;
@@ -135,29 +142,45 @@ export function GraphPaper({ columns, table }: Props) {
     setEditing(null);
   };
 
+  // Writes the numbers on the axes, using the scale that the method gave
+  const applyScale = () => {
+    if (!s.xAxis || !s.yAxis) {
+      setNote('Draw both axes first (tools 1 and 2).');
+      return;
+    }
+    if (!planX || !planY) {
+      setNote('Type the lowest and the highest reading for each axis. The highest must be bigger than the lowest.');
+      return;
+    }
+    s.patch({ marks: [...scaleMarks('x', s.xAxis.u1, planX), ...scaleMarks('y', s.yAxis.v1, planY)] });
+    setEditing(null);
+    setNote('The scale is written on your axes. Use tool 3 to change any number.');
+  };
+
   const onPaperDown = (e: ReactPointerEvent<SVGSVGElement>) => {
     const pos = toPaper(e.clientX, e.clientY);
     if (!pos) return;
     const whole = { u: Math.round(pos.u), v: Math.round(pos.v) };
+    const thick = { u: Math.round(pos.u / 10) * 10, v: Math.round(pos.v / 10) * 10 };
 
-    // Drawing an axis: click the start, then the end
+    // Drawing an axis: click the start, then the end (the axes follow the thick grid lines)
     if (s.tool === 'xaxis' || s.tool === 'yaxis') {
       if (!pending) {
-        setPending(whole);
+        setPending(thick);
         setNote(s.tool === 'xaxis' ? 'Now click where the x axis should end.' : 'Now click where the y axis should end.');
         return;
       }
       if (s.tool === 'xaxis') {
-        const u1 = Math.min(pending.u, whole.u);
-        const u2 = Math.max(pending.u, whole.u);
+        const u1 = Math.min(pending.u, thick.u);
+        const u2 = Math.max(pending.u, thick.u);
         if (u2 - u1 < 10) {
           setNote('The axis is too short. Click further along.');
           return;
         }
         s.patch({ xAxis: { u1, u2, v: pending.v } });
       } else {
-        const v1 = Math.min(pending.v, whole.v);
-        const v2 = Math.max(pending.v, whole.v);
+        const v1 = Math.min(pending.v, thick.v);
+        const v2 = Math.max(pending.v, thick.v);
         if (v2 - v1 < 10) {
           setNote('The axis is too short. Click further along.');
           return;
@@ -169,7 +192,7 @@ export function GraphPaper({ columns, table }: Props) {
       return;
     }
 
-    // Writing the scale: click an axis at a thick grid line, then type the number
+    // Editing the scale: click an axis at a thick grid line, then type the number
     if (s.tool === 'scale') {
       const near: { axis: 'x' | 'y'; dist: number }[] = [];
       if (s.xAxis && pos.u >= s.xAxis.u1 - 4 && pos.u <= s.xAxis.u2 + 4) {
@@ -263,15 +286,30 @@ export function GraphPaper({ columns, table }: Props) {
   const unitText = (c: Column) => (c.unit ? ` ${c.unit}` : '');
   const editingMark = editing !== null ? s.marks[editing] : undefined;
 
+  // The working of the scale method, shown step by step
+  const working = (plan: AxisPlan | null, highText: string, name: string, unit: string) => {
+    if (!plan) return null;
+    const high = num(highText);
+    return (
+      <p className="method-line">
+        <strong>{name}:</strong> ({fmt(high)} − {fmt(plan.rawFrom)}) ÷ {plan.squares} large squares = {fmt(plan.raw)}.
+        Round up to a simple number: <strong>1 large square = {fmt(plan.step)}{unit && ` ${unit}`}</strong>.
+        The axis starts at {fmt(plan.start)} and your readings cover {Math.round(plan.fill * 100)}% of it.
+        {plan.fill < 0.5 && (
+          <span className="col-hint"> The readings cover less than half the axis. Try drawing a longer axis, or untick “start at zero”.</span>
+        )}
+      </p>
+    );
+  };
+
   return (
     <div className="paper-wrap">
       <ol className="paper-steps">
         <li>Choose what goes on each axis and write the titles (quantity and unit).</li>
         <li>Draw the x axis (horizontal) and the y axis (vertical) along the thick grid lines.</li>
         <li>
-          Mark the scale: write at least three numbers on each axis. Choose a scale so your points use
-          more than half of each axis, and one large square stands for an easy number such as 1, 2 or 5
-          (or 0.1, 0.2, 10 and so on).
+          Work out your scale: type the lowest and the highest reading for each axis. The scale is
+          worked out for you and written on the axes.
         </li>
         <li>Plot every reading from your table.</li>
         <li>Draw your line of best fit.</li>
@@ -329,12 +367,6 @@ export function GraphPaper({ columns, table }: Props) {
 
       <div className="tool-row">
         <button
-          className="btn" disabled={s.marks.length === 0}
-          onClick={() => { s.patch({ marks: s.marks.slice(0, -1) }); setEditing(null); }}
-        >
-          Undo last scale number
-        </button>
-        <button
           className="btn" disabled={!s.xAxis && !s.yAxis && s.marks.length === 0}
           onClick={() => { s.patch({ xAxis: null, yAxis: null, marks: [] }); setEditing(null); setPending(null); }}
         >
@@ -361,6 +393,41 @@ export function GraphPaper({ columns, table }: Props) {
       </div>
 
       <p className="paper-note">{note || HELP[s.tool]}</p>
+
+      <div className="paper-box">
+        <h3>Work out your scale</h3>
+        <p className="hint">
+          Type the lowest and the highest value of each quantity from your table. The scale is worked out by
+          dividing the range by the number of large squares on your axis.
+        </p>
+        <div className="paper-grid">
+          <div>
+            <label className="small-label">x axis: lowest reading{unitText(xCol)}</label>
+            <input type="text" inputMode="decimal" value={s.xLow} onChange={(e) => s.patch({ xLow: e.target.value })} />
+            <label className="small-label">x axis: highest reading{unitText(xCol)}</label>
+            <input type="text" inputMode="decimal" value={s.xHigh} onChange={(e) => s.patch({ xHigh: e.target.value })} />
+          </div>
+          <div>
+            <label className="small-label">y axis: lowest reading{unitText(yCol)}</label>
+            <input type="text" inputMode="decimal" value={s.yLow} onChange={(e) => s.patch({ yLow: e.target.value })} />
+            <label className="small-label">y axis: highest reading{unitText(yCol)}</label>
+            <input type="text" inputMode="decimal" value={s.yHigh} onChange={(e) => s.patch({ yHigh: e.target.value })} />
+          </div>
+        </div>
+        <label className="check">
+          <input type="checkbox" checked={s.fromZero} onChange={(e) => s.patch({ fromZero: e.target.checked })} />
+          Start each axis at zero
+        </label>
+        {!s.xAxis || !s.yAxis ? (
+          <p className="hint">Draw both axes first, so the number of large squares is known.</p>
+        ) : (
+          <>
+            {working(planX, s.xHigh, 'x axis', xCol.unit)}
+            {working(planY, s.yHigh, 'y axis', yCol.unit)}
+          </>
+        )}
+        <button className="btn primary" onClick={applyScale}>Write the scale on the axes</button>
+      </div>
 
       {editingMark && editing !== null && (
         <div className="mark-entry">
@@ -423,7 +490,7 @@ export function GraphPaper({ columns, table }: Props) {
           />
         )}
 
-        {/* The scale numbers the student wrote */}
+        {/* The scale numbers on the axes */}
         {s.marks.map((m, i) => {
           if (m.axis === 'x' && s.xAxis) {
             const x = px(m.pos);

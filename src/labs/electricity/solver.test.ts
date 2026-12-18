@@ -3,8 +3,8 @@ import { CATALOG, type ComponentType } from './catalog';
 import {
   solveCircuit, ldrResistance, thermistorResistance, wireResistance,
 } from './solver';
-import { formatValue, formatReading } from './units';
-import type { PlacedComponent, Wire } from './store';
+import { formatValue, formatReading } from '../../shared/units';
+import type { PlacedComponent, Wire } from './benchStore';
 
 let counter = 0;
 

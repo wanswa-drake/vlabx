@@ -1,13 +1,13 @@
-import type { Quantity } from './units';
+import type { Quantity } from '../../shared/units';
 
 export type ComponentType =
   | 'battery' | 'switch' | 'resistor' | 'rheostat' | 'bulb' | 'fuse'
-  | 'ldr' | 'thermistor' | 'resistancewire'
+  | 'ldr' | 'thermistor' | 'resistancewire' | 'slidewire'
   | 'ammeter' | 'voltmeter' | 'galvanometer';
 
 export interface PortDef { id: string; x: number; y: number; label: string; }
 
-// All values are stored in base units (Ω, V, A, m, lx, °C). Sliders are stored as 0 to 1.
+// All values are stored in base units (Ω, V, A, m, lx, °C, Ω m). Sliders are stored as 0 to 1.
 export interface PropDef {
   key: string;
   label: string;
@@ -118,6 +118,20 @@ export const CATALOG: Record<ComponentType, ComponentDef> = {
     props: [
       { key: 'length', label: 'Length', quantity: 'length', default: 1, min: 0.05, max: 2 },
       { key: 'diameter', label: 'Diameter', quantity: 'length', default: 0.0003, min: 0.0001, max: 0.002 },
+    ],
+  },
+  slidewire: {
+    type: 'slidewire', name: 'Wire on a metre rule, with sliding contact', width: 200, height: 70,
+    ports: [
+      { id: 'a', x: 0, y: 48, label: 'A' },
+      { id: 'b', x: 200, y: 48, label: 'B' },
+      { id: 'j', x: 100, y: 0, label: 'J' }, // the sliding contact (jockey)
+    ],
+    props: [
+      { key: 'length', label: 'Length of wire between A and B', quantity: 'length', default: 1, min: 0.1, max: 2 },
+      { key: 'position', label: 'Sliding contact: distance from A', quantity: 'length', default: 0.5, min: 0, max: 2 },
+      { key: 'diameter', label: 'Diameter of the wire', quantity: 'length', default: 0.0003, min: 0.0001, max: 0.002 },
+      { key: 'resistivity', label: 'Resistivity of the wire', quantity: 'resistivity', default: 4.9e-7, min: 1e-8, max: 1e-5 },
     ],
   },
   ammeter: {

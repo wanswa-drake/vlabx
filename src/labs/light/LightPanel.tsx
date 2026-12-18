@@ -1,6 +1,6 @@
 import { useLight, type LightKind } from './lightStore';
 import { thinLens } from './optics';
-import { ValueEditor } from '../../components/ValueEditor';
+import { ValueEditor } from '../../shared/ValueEditor';
 
 const NAMES: Record<LightKind, string> = { object: 'Object', lens: 'Lens', screen: 'Screen' };
 

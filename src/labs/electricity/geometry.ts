@@ -1,6 +1,6 @@
 import { CATALOG } from './catalog';
-import { formatReading, formatValue } from './units';
-import type { PlacedComponent, PortRef } from './store';
+import { formatReading, formatValue } from '../../shared/units';
+import type { PlacedComponent, PortRef } from './benchStore';
 import type { ComponentResult } from './solver';
 
 export interface Point { x: number; y: number; }
@@ -44,23 +44,30 @@ export function describePort(components: PlacedComponent[], ref: PortRef): strin
   return `${CATALOG[c.type].name} (${port?.label ?? '?'})`;
 }
 
-// Text shown under each piece of apparatus on the bench
+// Text shown under each piece of apparatus on the bench.
+// A hidden value (an unknown to find) is never shown.
 export function componentLabel(c: PlacedComponent, res?: ComponentResult): string {
+  const hid = (key: string) => !!c.hidden?.includes(key);
   switch (c.type) {
     case 'battery': return formatValue(c.values.voltage, 'voltage');
-    case 'resistor': return formatValue(c.values.resistance, 'resistance');
+    case 'resistor':
+      return hid('resistance') ? 'R' : formatValue(c.values.resistance, 'resistance');
     case 'rheostat':
       return `${formatValue(c.values.maxResistance, 'resistance')} max, ${Math.round(c.values.position * 100)}%`;
     case 'bulb':
-      return c.blown
-        ? 'BLOWN'
-        : `${formatValue(c.values.ratedVoltage, 'voltage')}, ${formatValue(c.values.ratedCurrent, 'current')}`;
+      if (c.blown) return 'BLOWN';
+      if (hid('ratedVoltage') || hid('ratedCurrent')) return 'Torch bulb';
+      return `${formatValue(c.values.ratedVoltage, 'voltage')}, ${formatValue(c.values.ratedCurrent, 'current')}`;
     case 'fuse':
       return c.blown ? 'BLOWN' : formatValue(c.values.ratedCurrent, 'current');
     case 'ldr': return formatValue(c.values.light, 'illuminance');
     case 'thermistor': return formatValue(c.values.temperature, 'temperature');
     case 'resistancewire':
-      return `${formatValue(c.values.length, 'length')}, ${formatValue(c.values.diameter, 'length')}`;
+      return hid('diameter')
+        ? formatValue(c.values.length, 'length')
+        : `${formatValue(c.values.length, 'length')}, ${formatValue(c.values.diameter, 'length')}`;
+    case 'slidewire':
+      return `contact ${formatValue(c.values.position, 'length')} from A`;
     case 'ammeter':
       return res ? formatReading(res.reading, c.values.range, 'current') : '';
     case 'voltmeter':

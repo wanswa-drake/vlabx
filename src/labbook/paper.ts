@@ -376,3 +376,55 @@ export function mark(inp: MarkInput): MarkResult {
   const max = items.reduce((a, i) => a + i.max, 0);
   return { items, score, max };
 }
+// ---- Choosing a scale: the method ----
+const NICE = [1, 2, 5, 10];
+
+// The smallest simple number (1, 2 or 5 times a power of ten) that is not smaller than x
+export function niceStepUp(x: number): number {
+  const base = Math.pow(10, Math.floor(Math.log10(x)));
+  const m = x / base;
+  const f = NICE.find((k) => m <= k + 1e-9) ?? 10;
+  return Number((f * base).toPrecision(10));
+}
+
+export interface AxisPlan {
+  step: number;     // value of one large square
+  start: number;    // value where the axis starts
+  squares: number;  // large squares available on the axis
+  rawFrom: number;  // the start value used in the first division
+  raw: number;      // (highest − rawFrom) ÷ squares, before rounding up
+  fill: number;     // how much of the axis the readings will cover (0 to 1)
+}
+
+// The method: divide the range of the readings by the number of large squares,
+// then round up to a simple number
+export function bestScale(
+  lowest: number, highest: number, squares: number, fromZero: boolean
+): AxisPlan | null {
+  if (!Number.isFinite(lowest) || !Number.isFinite(highest) || squares < 1) return null;
+  if (!(highest > lowest)) return null;
+  const zero = fromZero && lowest >= 0;
+  const startFor = (step: number) =>
+    zero ? 0 : Number((Math.floor(lowest / step + 1e-9) * step).toPrecision(10));
+  const rawFrom = zero ? 0 : lowest;
+  const raw = (highest - rawFrom) / squares;
+  let step = niceStepUp(raw);
+  let start = startFor(step);
+  for (let i = 0; i < 4 && highest > start + step * squares + 1e-9; i++) {
+    step = niceStepUp((highest - start) / squares);
+    start = startFor(step);
+  }
+  return { step, start, squares, rawFrom, raw, fill: (highest - start) / (step * squares) };
+}
+
+// The numbers to write on an axis: one at every large square
+export function scaleMarks(axis: 'x' | 'y', from: number, plan: AxisPlan): ScaleMark[] {
+  const out: ScaleMark[] = [];
+  for (let k = 0; k <= plan.squares; k++) {
+    out.push({
+      axis, pos: from + 10 * k,
+      text: String(Number((plan.start + k * plan.step).toPrecision(6))),
+    });
+  }
+  return out;
+}
