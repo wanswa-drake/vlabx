@@ -1,7 +1,8 @@
-﻿import { create } from 'zustand';
+import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { MAX_COLUMNS, parseHeading } from './table';
 import type { Template } from './templates';
+import { TEMPLATES } from './templates';
 
 export interface Column {
   id: string;
